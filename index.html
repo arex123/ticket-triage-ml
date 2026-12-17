@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket Triage</title>
+<style>
+body{font:17px/1.55 system-ui;background:#edf3f3;color:#132e39;margin:0}
+main{max-width:620px;margin:6vh auto;padding:5%;border-radius:22px;background:white}
+small{color:#08665b;font-weight:bold;letter-spacing:2px}
+h1{font-size:clamp(28px,6vw,44px);letter-spacing:-1px;margin:.25em 0}
+textarea,button{font:inherit;border-radius:9px;padding:12px}
+textarea{width:100%;box-sizing:border-box;border:1px solid #92adaf;margin:10px 0}
+button{background:#08665b;color:white;border:0;cursor:pointer;padding-inline:24px}
+progress{width:100%;accent-color:#087669}p{color:#45616a}
+</style>
+<main><small>SUPPORT / LOCAL ML DEMO</small><h1>Route a support ticket</h1>
+<p>Use fictional examples. Uncertain requests go to manual review.</p>
+<form><label for="ticket">Customer message</label>
+<textarea id="ticket" rows="3" maxlength="1000" required>My account is locked</textarea>
+<button>Suggest a queue</button></form><section aria-live="polite"></section></main>
+<script>
+const output=document.querySelector('section');
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();
+ const button=e.target.querySelector('button');
+ button.disabled=true;
+ output.textContent='Checking…';
+ try{
+  const res=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({text:document.querySelector('#ticket').value})});
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error);
+  const title=document.createElement('h2');
+  title.textContent=data.route;
+  output.replaceChildren(title);
+  for(const [label,score] of Object.entries(data.scores)){
+   const bar=document.createElement('progress');
+   bar.value=score;bar.setAttribute('aria-label',label);
+   output.append(label+' · '+(score*100).toFixed(1)+'%',bar);
+  }
+ }catch(err){output.textContent=err.message}
+ finally{button.disabled=false}
+};
+</script></html>
